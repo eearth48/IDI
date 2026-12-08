@@ -1,0 +1,1475 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Atlas Indeks Demokrasi Indonesia (2021–2025) — Jurnal & Peta Interaktif</title>
+
+  <!-- MapLibre GL JS (2D Flat Choropleth) -->
+  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@3.6.2/dist/maplibre-gl.css" />
+  <script src="https://unpkg.com/maplibre-gl@3.6.2/dist/maplibre-gl.js"></script>
+
+  <!-- Tipografi Editorial Jurnal: Newsreader (Serif) & Inter (Sans) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,600;0,6..72,700;1,6..72,400&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --bg-white: #ffffff;
+      --bg-subtle: #f8fafc;
+      --bg-card: #f1f5f9;
+      --border-hairline: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --ink-primary: #0f172a;
+      --ink-secondary: #334155;
+      --ink-muted: #64748b;
+      --accent-emerald: #065f46;
+      --accent-green: #10b981;
+      --accent-amber: #d97706;
+      --accent-red: #dc2626;
+      --accent-blue: #0369a1;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--bg-white);
+      color: var(--ink-primary);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    /* ============================================================
+       LAYOUT UTAMA: SPLIT 2 KOLOM (KIRI TEKS JURNAL, KANAN PETA)
+       ============================================================ */
+    .split-layout {
+      display: flex;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background: var(--bg-white);
+    }
+
+    /* KOLOM KIRI: NARASI JURNAL & DETAIL PROVINSI */
+    .left-journal-pane {
+      width: 470px;
+      min-width: 400px;
+      max-width: 48vw;
+      height: 100vh;
+      background: var(--bg-white);
+      border-right: 1px solid var(--border-hairline);
+      overflow-y: auto;
+      padding: 36px 38px 48px;
+      z-index: 20;
+      position: relative;
+      box-shadow: 4px 0 24px rgba(15, 23, 42, 0.03);
+    }
+
+    .journal-meta-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      color: var(--accent-emerald);
+      border-bottom: 1.5px solid var(--ink-primary);
+      padding-bottom: 10px;
+      margin-bottom: 22px;
+    }
+
+    .journal-title {
+      font-family: 'Newsreader', Georgia, serif;
+      font-size: 31px;
+      font-weight: 700;
+      line-height: 1.18;
+      letter-spacing: -0.4px;
+      color: var(--ink-primary);
+      margin-bottom: 14px;
+    }
+
+    .journal-abstract {
+      font-family: 'Newsreader', Georgia, serif;
+      font-size: 16.5px;
+      line-height: 1.6;
+      color: var(--ink-secondary);
+      margin-bottom: 22px;
+    }
+
+    .journal-divider {
+      border: none;
+      border-top: 1px solid var(--border-hairline);
+      margin: 22px 0;
+    }
+
+    /* RINGKASAN STATISTIK NASIONAL DI KOLOM KIRI */
+    .summary-strip {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-hairline);
+      border-radius: 10px;
+      padding: 14px;
+      margin-bottom: 24px;
+    }
+
+    .sum-cell .lbl {
+      font-size: 10px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      color: var(--ink-muted);
+      margin-bottom: 4px;
+    }
+
+    .sum-cell .val {
+      font-family: 'Newsreader', Georgia, serif;
+      font-size: 21px;
+      font-weight: 700;
+      color: var(--ink-primary);
+      line-height: 1.1;
+    }
+
+    .sum-cell .sub {
+      font-size: 10.5px;
+      color: var(--accent-emerald);
+      font-weight: 600;
+      margin-top: 3px;
+    }
+
+    /* ARTIKEL STORYTELLING JURNAL */
+    .article-section h2 {
+      font-family: 'Newsreader', Georgia, serif;
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--ink-primary);
+      margin-bottom: 10px;
+    }
+
+    .article-section p {
+      font-size: 13.5px;
+      line-height: 1.72;
+      color: var(--ink-secondary);
+      margin-bottom: 14px;
+      text-align: justify;
+    }
+
+    .pillar-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin: 14px 0 20px;
+    }
+
+    .pillar-card {
+      background: var(--bg-subtle);
+      border-left: 3px solid var(--accent-emerald);
+      padding: 11px 14px;
+      border-radius: 0 8px 8px 0;
+    }
+
+    .pillar-card.kesetaraan { border-left-color: var(--accent-blue); }
+    .pillar-card.kapasitas { border-left-color: var(--accent-amber); }
+
+    .pillar-card strong {
+      display: block;
+      font-size: 12.5px;
+      color: var(--ink-primary);
+      margin-bottom: 3px;
+    }
+
+    .pillar-card span {
+      font-size: 12px;
+      line-height: 1.55;
+      color: var(--ink-secondary);
+    }
+
+    .journal-footnote {
+      font-size: 11.5px;
+      line-height: 1.6;
+      color: var(--ink-muted);
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-hairline);
+      padding: 12px 14px;
+      border-radius: 8px;
+      margin-top: 18px;
+    }
+
+    /* PANEL INSPEKSI PROVINSI (MUNCUL DI KOLOM KIRI SAAT PETA DIKLIK) */
+    .province-report-view {
+      display: none;
+    }
+
+    .province-report-view.active {
+      display: block;
+    }
+
+    .journal-story-view.hidden {
+      display: none;
+    }
+
+    .back-to-editorial {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-strong);
+      color: var(--ink-primary);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 7px 13px;
+      border-radius: 8px;
+      cursor: pointer;
+      margin-bottom: 20px;
+      transition: all 0.15s ease;
+    }
+
+    .back-to-editorial:hover {
+      background: var(--ink-primary);
+      color: var(--bg-white);
+      border-color: var(--ink-primary);
+    }
+
+    .prov-header-box {
+      border-bottom: 1px solid var(--border-hairline);
+      padding-bottom: 16px;
+      margin-bottom: 18px;
+    }
+
+    .prov-kicker {
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+      color: var(--accent-blue);
+      margin-bottom: 4px;
+    }
+
+    .prov-title-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .prov-title-row h2 {
+      font-family: 'Newsreader', Georgia, serif;
+      font-size: 27px;
+      font-weight: 700;
+      color: var(--ink-primary);
+    }
+
+    .cat-badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 99px;
+      white-space: nowrap;
+    }
+
+    .cat-tinggi { background: #d1fae5; color: #065f46; }
+    .cat-sedang { background: #fef3c7; color: #b45309; }
+    .cat-rendah { background: #fee2e2; color: #991b1b; }
+    .cat-na     { background: #e2e8f0; color: #475569; }
+
+    .score-highlight-box {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-hairline);
+      border-radius: 10px;
+      padding: 16px;
+      margin-bottom: 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+    }
+
+    .score-highlight-box .lbl {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink-secondary);
+    }
+
+    .score-highlight-box .big-num {
+      font-family: 'Newsreader', Georgia, serif;
+      font-size: 34px;
+      font-weight: 700;
+      color: var(--ink-primary);
+    }
+
+    .aspect-block {
+      margin-bottom: 20px;
+    }
+
+    .block-heading {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--ink-muted);
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .block-heading small {
+      font-weight: 500;
+      text-transform: none;
+      letter-spacing: 0;
+      color: var(--accent-blue);
+      font-size: 10.5px;
+    }
+
+    .aspect-item {
+      margin-bottom: 12px;
+    }
+
+    .aspect-item-top {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12.5px;
+      margin-bottom: 5px;
+    }
+
+    .aspect-item-top span:first-child {
+      font-weight: 600;
+      color: var(--ink-primary);
+    }
+
+    .aspect-item-top span:last-child {
+      font-weight: 700;
+      color: var(--ink-primary);
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 8px;
+      background: #e2e8f0;
+      border-radius: 99px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      border-radius: 99px;
+      transition: width 0.3s ease;
+    }
+
+    .chart-card {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-hairline);
+      border-radius: 10px;
+      padding: 14px;
+      margin-bottom: 20px;
+    }
+
+    .chart-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 8px;
+      font-size: 11px;
+      color: var(--ink-secondary);
+    }
+
+    .cl-dot {
+      display: inline-block;
+      width: 10px;
+      height: 3px;
+      margin-right: 4px;
+      vertical-align: middle;
+    }
+
+    /* TABEL REKAPITULASI INTERAKTIF */
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      text-align: right;
+    }
+
+    .data-table th {
+      text-align: right;
+      font-weight: 700;
+      color: var(--ink-muted);
+      padding: 8px 6px;
+      border-bottom: 1.5px solid var(--border-strong);
+    }
+
+    .data-table th:first-child, .data-table td:first-child {
+      text-align: left;
+    }
+
+    .data-table tbody tr {
+      cursor: pointer;
+      transition: background 0.14s ease;
+    }
+
+    .data-table tbody tr:hover td {
+      background: #f1f5f9;
+      color: var(--ink-primary);
+    }
+
+    .data-table td {
+      padding: 9px 6px;
+      border-bottom: 1px solid var(--border-hairline);
+      color: var(--ink-secondary);
+    }
+
+    .data-table tr.active-row td {
+      background: #ecfdf5;
+      color: #065f46;
+      font-weight: 700;
+    }
+
+    /* ============================================================
+       KOLOM KANAN: KANVAS PETA PUTIH TERISOLASI (ANTI OVERLAP)
+       ============================================================ */
+    .right-map-pane {
+      flex: 1;
+      height: 100vh;
+      position: relative;
+      overflow: hidden; /* Memastikan peta terpotong rapi di batas kolom kiri */
+      background-color: var(--bg-white);
+    }
+
+    #map {
+      width: 100%;
+      height: 100%;
+      background-color: #ffffff;
+    }
+
+    /* KONTROL VARIABEL — DIPOSISIKAN CENTER DI TENGAH ATAS MAP */
+    .map-metric-bar {
+      position: absolute;
+      top: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 15;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--border-hairline);
+      border-radius: 10px;
+      padding: 5px;
+      display: flex;
+      gap: 4px;
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.07);
+      white-space: nowrap;
+    }
+
+    .metric-tab {
+      border: none;
+      background: transparent;
+      color: var(--ink-secondary);
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .metric-tab:hover {
+      background: var(--bg-subtle);
+      color: var(--ink-primary);
+    }
+
+    .metric-tab.active {
+      background: var(--ink-primary);
+      color: #ffffff;
+    }
+
+    /* LEGENDA + SOURCE DATA (POJOK KIRI BAWAH PETA) */
+    .map-legend-card {
+      position: absolute;
+      bottom: 20px;
+      left: 18px;
+      z-index: 15;
+      max-width: 245px;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--border-hairline);
+      border-radius: 10px;
+      padding: 12px 14px;
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.07);
+      font-size: 11px;
+    }
+
+    .map-legend-title {
+      font-weight: 700;
+      color: var(--ink-primary);
+      margin-bottom: 8px;
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .leg-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 5px;
+      color: var(--ink-secondary);
+    }
+
+    .leg-box {
+      width: 13px;
+      height: 13px;
+      border-radius: 3px;
+      border: 1px solid rgba(15, 23, 42, 0.15);
+      flex-shrink: 0;
+    }
+
+    .legend-source {
+      margin-top: 9px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border-hairline);
+      font-size: 9.5px;
+      line-height: 1.45;
+      color: var(--ink-muted);
+    }
+
+    .legend-source strong {
+      color: var(--ink-secondary);
+    }
+
+    /* SLIDER TAHUN 2021-2025 (TENGAH BAWAH PETA) */
+    .map-timeline-card {
+      position: absolute;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 15;
+      width: 320px;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--border-hairline);
+      border-radius: 12px;
+      padding: 11px 16px;
+      box-shadow: 0 4px 18px rgba(15, 23, 42, 0.08);
+    }
+
+    .tl-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 7px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--ink-primary);
+    }
+
+    .tl-head span.yr {
+      color: var(--accent-emerald);
+      font-size: 14px;
+    }
+
+    .tl-head span.sub-info {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--ink-muted);
+    }
+
+    .tl-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .play-btn {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      border: none;
+      background: var(--ink-primary);
+      color: #ffffff;
+      font-size: 10px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    input[type="range"] {
+      flex: 1;
+      accent-color: var(--accent-emerald);
+      cursor: pointer;
+    }
+
+    .tl-years {
+      display: flex;
+      justify-content: space-between;
+      padding-left: 36px;
+      margin-top: 3px;
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--ink-muted);
+    }
+
+    /* TOMBOL KONTROL ZOOM (POJOK KANAN BAWAH PETA) */
+    .map-zoom-stack {
+      position: absolute;
+      bottom: 20px;
+      right: 18px;
+      z-index: 15;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .z-btn {
+      width: 34px;
+      height: 34px;
+      background: #ffffff;
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      color: var(--ink-primary);
+      font-size: 16px;
+      cursor: pointer;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .z-btn:hover {
+      background: var(--bg-subtle);
+      border-color: var(--ink-primary);
+    }
+
+    /* TOOLTIP HOVER DI ATAS PETA */
+    .map-tooltip {
+      position: absolute;
+      pointer-events: none;
+      z-index: 30;
+      background: #ffffff;
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      padding: 8px 12px;
+      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.12);
+      font-size: 11.5px;
+      display: none;
+      min-width: 170px;
+    }
+
+    .tt-name {
+      font-weight: 700;
+      color: var(--ink-primary);
+      margin-bottom: 2px;
+    }
+
+    .tt-val {
+      font-weight: 700;
+      color: var(--accent-emerald);
+    }
+
+    .tt-note {
+      font-size: 10px;
+      color: var(--ink-muted);
+      margin-top: 2px;
+    }
+
+    /* RESPONSIVE UNTUK LAYAR KECIL */
+    @media (max-width: 960px) {
+      .split-layout {
+        flex-direction: column;
+        overflow-y: auto;
+      }
+      .left-journal-pane {
+        width: 100%;
+        max-width: 100%;
+        height: auto;
+        border-right: none;
+        border-bottom: 1px solid var(--border-hairline);
+      }
+      .right-map-pane {
+        width: 100%;
+        height: 68vh;
+        flex: none;
+      }
+      .map-metric-bar {
+        max-width: 92%;
+        overflow-x: auto;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="split-layout">
+
+    <!-- ==========================================================
+         BAGIAN KIRI: NARASI JURNAL & LAPORAN DETAIL PROVINSI
+         ========================================================== -->
+    <aside class="left-journal-pane" id="left-pane">
+
+      <!-- MODE 1: ARTIKEL JURNAL / STORYTELLING DEFAULT -->
+      <div class="journal-story-view" id="journal-story-view">
+        <div class="journal-meta-top">
+          <span>Kajian Statistik Spasial &bull; BPS</span>
+          <span>Seri Data 2021–2025</span>
+        </div>
+
+        <h1 class="journal-title">Memetakan Denyut Demokrasi Indonesia: Dinamika Lintas Provinsi (2021–2025)</h1>
+
+        <p class="journal-abstract">
+          Sejak pembaruan metodologi pada 2021, Indeks Demokrasi Indonesia (IDI) tidak lagi sekadar merekam riuh pemberitaan konflik politik, melainkan menimbang keseimbangan antara kebebasan sipil, kesetaraan warga, dan kapasitas kelembagaan negara di 38 provinsi.
+        </p>
+
+        <div class="summary-strip">
+          <div class="sum-cell">
+            <div class="lbl">Rata-rata (<span id="sum-yr">2025</span>)</div>
+            <div class="val" id="sum-avg">77,54</div>
+            <div class="sub" id="sum-cnt">38 Provinsi</div>
+          </div>
+          <div class="sum-cell">
+            <div class="lbl">Skor Tertinggi</div>
+            <div class="val" id="sum-max">89,79</div>
+            <div class="sub" id="sum-max-p">DI Yogyakarta</div>
+          </div>
+          <div class="sum-cell">
+            <div class="lbl">Skor Terendah</div>
+            <div class="val" id="sum-min">56,31</div>
+            <div class="sub" id="sum-min-p">Papua Pegunungan</div>
+          </div>
+        </div>
+
+        <hr class="journal-divider" />
+
+        <div class="article-section">
+          <h2>1. Pergeseran Paradigma Pengukuran</h2>
+          <p>
+            Dalam rentang 2021 hingga 2025, rata-rata capaian IDI tingkat provinsi bergerak stabil di kisaran <strong>76,08 hingga 78,50</strong> (kategori <em>Sedang</em>). Namun, nilai median provinsi terus menanjak dari <strong>76,47</strong> pada 2021 menjadi <strong>80,47</strong> pada 2025. Artinya, lebih dari separuh provinsi di Indonesia kini telah menembus ambang batas kategori <em>Tinggi (&gt;80)</em>.
+          </p>
+          <p>
+            Peta di sisi kanan memperlihatkan gradasi spasial yang kontras: wilayah Jawa, Bali, serta sebagian besar Kalimantan dan Sulawesi menjaga konsistensi skor di zona hijau (&ge;80), sementara wilayah pemekaran baru (Daerah Otonomi Baru) di Tanah Papua berada pada zona merah-jingga pada tahun perdana pengukurannya di 2025.
+          </p>
+
+          <h2>2. Tiga Pilar Pembentuk Indeks</h2>
+          <p>
+            Skor komposit IDI disusun melalui pembobotan 22 indikator yang dikelompokkan ke dalam tiga aspek utama berikut:
+          </p>
+
+          <div class="pillar-list">
+            <div class="pillar-card">
+              <strong>I. Aspek Kebebasan (7 Indikator)</strong>
+              <span>Menilai jaminan kebebasan berkumpul, berserikat, berekspresi, kebebasan pers, berkeyakinan, akses informasi publik, serta perlindungan dari tindakan diskriminatif maupun represi aparat.</span>
+            </div>
+            <div class="pillar-card kesetaraan">
+              <strong>II. Aspek Kesetaraan (7 Indikator)</strong>
+              <span>Mengukur kesetaraan gender di parlemen dan birokrasi, kesetaraan akses kerja, partisipasi publik dalam perumusan kebijakan, bantuan hukum, hingga alokasi anggaran kesejahteraan.</span>
+            </div>
+            <div class="pillar-card kapasitas">
+              <strong>III. Aspek Kapasitas Lembaga Demokrasi (8 Indikator)</strong>
+              <span>Mengevaluasi kinerja legislatif (DPRD), tata kelola eksekutif, independensi peradilan, netralitas ASN dan penyelenggara pemilu, transparansi APBD, serta kaderisasi partai politik.</span>
+            </div>
+          </div>
+
+          <h2>3. Panduan Eksplorasi Peta</h2>
+          <p>
+            Pilih tab variabel di bagian atas tengah peta untuk mengganti pewarnaan wilayah antara <strong>IDI Komposit</strong> dan ketiga aspeknya. Klik poligon provinsi untuk membuka profil historisnya di panel ini, atau klik area putih di luar pulau untuk membatalkan pilihan.
+          </p>
+        </div>
+
+        <div class="journal-footnote">
+          <strong>Catatan Metodologis:</strong> Empat provinsi pemekaran di Papua (Papua Barat Daya, Papua Selatan, Papua Tengah, dan Papua Pegunungan) belum memiliki data terpisah pada periode 2021–2024 dan mulai tercatat secara mandiri pada rilis tahun 2025.
+        </div>
+      </div>
+
+      <!-- MODE 2: LAPORAN DETAIL PROVINSI SAAT POLIGON DIKLIK -->
+      <div class="province-report-view" id="province-report-view">
+        <button class="back-to-editorial" onclick="unselectProvince()">
+          ← Kembali ke Narasi Jurnal Utama
+        </button>
+
+        <div class="prov-header-box">
+          <div class="prov-kicker">Lembar Profil Statistik Provinsi</div>
+          <div class="prov-title-row">
+            <h2 id="rep-prov-name">-</h2>
+            <span class="cat-badge cat-tinggi" id="rep-cat-badge">-</span>
+          </div>
+        </div>
+
+        <div class="score-highlight-box">
+          <div>
+            <div class="lbl">Indeks Demokrasi Indonesia (IDI)</div>
+            <div style="font-size:11px; color:var(--ink-muted); margin-top:2px;">Tahun Pengukuran <strong id="rep-yr">2025</strong></div>
+          </div>
+          <div class="big-num" id="rep-idi-score">-</div>
+        </div>
+
+        <div class="aspect-block">
+          <div class="block-heading"><span>Capaian Tiga Pilar Utama (<span id="rep-yr-aspek">2025</span>)</span></div>
+
+          <div class="aspect-item">
+            <div class="aspect-item-top">
+              <span>1. Aspek Kebebasan</span>
+              <span id="rep-val-kebebasan">-</span>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill" id="rep-bar-kebebasan" style="width:0%; background:#065f46;"></div>
+            </div>
+          </div>
+
+          <div class="aspect-item">
+            <div class="aspect-item-top">
+              <span>2. Aspek Kesetaraan</span>
+              <span id="rep-val-kesetaraan">-</span>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill" id="rep-bar-kesetaraan" style="width:0%; background:#0369a1;"></div>
+            </div>
+          </div>
+
+          <div class="aspect-item">
+            <div class="aspect-item-top">
+              <span>3. Kapasitas Lembaga Demokrasi</span>
+              <span id="rep-val-kapasitas">-</span>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill" id="rep-bar-kapasitas" style="width:0%; background:#d97706;"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="chart-card">
+          <div class="block-heading" style="margin-bottom:8px;"><span>Lintasan Tren 2021–2025</span></div>
+          <div id="rep-svg-chart"></div>
+          <div class="chart-legend">
+            <span><i class="cl-dot" style="background:#0f172a; height:3.5px;"></i>IDI</span>
+            <span><i class="cl-dot" style="background:#065f46;"></i>Kebebasan</span>
+            <span><i class="cl-dot" style="background:#0369a1;"></i>Kesetaraan</span>
+            <span><i class="cl-dot" style="background:#d97706;"></i>Kapasitas</span>
+          </div>
+        </div>
+
+        <div>
+          <div class="block-heading">
+            <span>Rekapitulasi Angka Tahunan</span>
+            <small>Klik baris tahun untuk ubah peta</small>
+          </div>
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Tahun</th>
+                <th>IDI</th>
+                <th>Bebas</th>
+                <th>Setara</th>
+                <th>Lembaga</th>
+              </tr>
+            </thead>
+            <tbody id="rep-table-body"></tbody>
+          </table>
+        </div>
+      </div>
+
+    </aside>
+
+    <!-- ==========================================================
+         BAGIAN KANAN: KANVAS PETA PUTIH (TERISOLASI, TANPA OVERLAP)
+         ========================================================== -->
+    <main class="right-map-pane">
+
+      <!-- PILIHAN VARIABEL WARNA PETA (CENTER TENGAH ATAS MAP) -->
+      <div class="map-metric-bar">
+        <button class="metric-tab active" data-metric="idi" onclick="setMetric('idi')">IDI Komposit</button>
+        <button class="metric-tab" data-metric="kebebasan" onclick="setMetric('kebebasan')">Kebebasan</button>
+        <button class="metric-tab" data-metric="kesetaraan" onclick="setMetric('kesetaraan')">Kesetaraan</button>
+        <button class="metric-tab" data-metric="kapasitas" onclick="setMetric('kapasitas')">Kapasitas Lembaga</button>
+      </div>
+
+      <!-- TOOLTIP SAAT HOVER POLIGON -->
+      <div class="map-tooltip" id="map-tooltip">
+        <div class="tt-name" id="tt-name">-</div>
+        <div class="tt-val" id="tt-val">-</div>
+        <div class="tt-note">Klik poligon untuk detail • Klik luar untuk batal</div>
+      </div>
+
+      <!-- LEGENDA KLASIFIKASI GRADASI MERAH-HIJAU + SOURCE DATA -->
+      <div class="map-legend-card">
+        <div class="map-legend-title">Klasifikasi Skor IDI (0–100)</div>
+        <div class="leg-row"><span class="leg-box" style="background:#065f46;"></span> <span><b>&ge; 85,00</b> (Tinggi — Sangat Baik)</span></div>
+        <div class="leg-row"><span class="leg-box" style="background:#10b981;"></span> <span><b>80,00 – 84,99</b> (Tinggi)</span></div>
+        <div class="leg-row"><span class="leg-box" style="background:#f59e0b;"></span> <span><b>70,00 – 79,99</b> (Sedang Atas)</span></div>
+        <div class="leg-row"><span class="leg-box" style="background:#ef4444;"></span> <span><b>60,00 – 69,99</b> (Sedang Bawah)</span></div>
+        <div class="leg-row"><span class="leg-box" style="background:#991b1b;"></span> <span><b>&lt; 60,00</b> (Rendah)</span></div>
+        <div class="leg-row"><span class="leg-box" style="background:#e2e8f0;"></span> <span>Belum Tersedia (DOB 2021–2024)</span></div>
+        <div class="legend-source">
+          <strong>Sumber Data:</strong> Badan Pusat Statistik (BPS), <em>Indeks Demokrasi Indonesia (Metode Baru)</em>, pembaruan 24 April 2026.
+        </div>
+      </div>
+
+      <!-- SLIDER LINIMASA 2021-2025 -->
+      <div class="map-timeline-card">
+        <div class="tl-head">
+          <span>Tahun Data: <span class="yr" id="tl-yr">2025</span></span>
+          <span class="sub-info" id="tl-sub">38 Provinsi</span>
+        </div>
+        <div class="tl-row">
+          <button class="play-btn" id="play-btn" onclick="togglePlay()" title="Putar Linimasa">▶</button>
+          <input type="range" id="year-slider" min="0" max="4" step="1" value="4" oninput="changeYear(this.value)" />
+        </div>
+        <div class="tl-years">
+          <span>2021</span>
+          <span>2022</span>
+          <span>2023</span>
+          <span>2024</span>
+          <span>2025</span>
+        </div>
+      </div>
+
+      <!-- TOMBOL KONTROL ZOOM -->
+      <div class="map-zoom-stack">
+        <button class="z-btn" onclick="map.zoomIn()" title="Perbesar">+</button>
+        <button class="z-btn" onclick="map.zoomOut()" title="Perkecil">−</button>
+        <button class="z-btn" onclick="resetMapView()" title="Reset Peta">↺</button>
+      </div>
+
+      <!-- ELEMEN PETA -->
+      <div id="map"></div>
+    </main>
+
+  </div>
+
+  <script>
+    // DATASET LENGKAP BPS IDI METODE BARU 2021-2025 (38 PROVINSI)
+    const IDI_DATASET = {
+      "Aceh": {"2021": {"idi": 80.92, "kebebasan": 85.5, "kesetaraan": 81.41, "kapasitas": 75.82}, "2022": {"idi": 80.82, "kebebasan": 84.66, "kesetaraan": 80.1, "kapasitas": 77.9}, "2023": {"idi": 77.53, "kebebasan": 85.71, "kesetaraan": 74.47, "kapasitas": 73.12}, "2024": {"idi": 75.8, "kebebasan": 79.09, "kesetaraan": 76.1, "kapasitas": 72.21}, "2025": {"idi": 83.43, "kebebasan": 86.96, "kesetaraan": 80.87, "kapasitas": 83.02}},
+      "Sumatera Utara": {"2021": {"idi": 77.6, "kebebasan": 88.51, "kesetaraan": 75.27, "kapasitas": 69.63}, "2022": {"idi": 79.53, "kebebasan": 87.66, "kesetaraan": 77.71, "kapasitas": 73.71}, "2023": {"idi": 80.34, "kebebasan": 83.12, "kesetaraan": 81.49, "kapasitas": 76.22}, "2024": {"idi": 80.19, "kebebasan": 84.52, "kesetaraan": 84.12, "kapasitas": 71.23}, "2025": {"idi": 81.49, "kebebasan": 86.1, "kesetaraan": 80.97, "kapasitas": 77.56}},
+      "Sumatera Barat": {"2021": {"idi": 78.51, "kebebasan": 76.19, "kesetaraan": 79.19, "kapasitas": 79.98}, "2022": {"idi": 77.35, "kebebasan": 78.01, "kesetaraan": 79.85, "kapasitas": 73.69}, "2023": {"idi": 76.27, "kebebasan": 72.15, "kesetaraan": 81.48, "kapasitas": 74.09}, "2024": {"idi": 78.83, "kebebasan": 75.38, "kesetaraan": 83.92, "kapasitas": 76.14}, "2025": {"idi": 80.08, "kebebasan": 78.91, "kesetaraan": 82.13, "kapasitas": 78.76}},
+      "Riau": {"2021": {"idi": 75.66, "kebebasan": 88.4, "kesetaraan": 75.88, "kapasitas": 62.83}, "2022": {"idi": 73.64, "kebebasan": 84.46, "kesetaraan": 70.53, "kapasitas": 66.69}, "2023": {"idi": 75.55, "kebebasan": 79.39, "kesetaraan": 80.13, "kapasitas": 66.3}, "2024": {"idi": 77.06, "kebebasan": 82.71, "kesetaraan": 74.82, "kapasitas": 74.17}, "2025": {"idi": 78.79, "kebebasan": 83.3, "kesetaraan": 76.49, "kapasitas": 77.11}},
+      "Jambi": {"2021": {"idi": 72.91, "kebebasan": 66.5, "kesetaraan": 75.67, "kapasitas": 75.91}, "2022": {"idi": 77.19, "kebebasan": 77.13, "kesetaraan": 74.04, "kapasitas": 81.01}, "2023": {"idi": 74.47, "kebebasan": 65.28, "kesetaraan": 76.91, "kapasitas": 80.61}, "2024": {"idi": 82.27, "kebebasan": 86.66, "kesetaraan": 76.91, "kapasitas": 84.36}, "2025": {"idi": 79.86, "kebebasan": 80.99, "kesetaraan": 76.5, "kapasitas": 82.78}},
+      "Sumatera Selatan": {"2021": {"idi": 78.63, "kebebasan": 85.08, "kesetaraan": 78.51, "kapasitas": 72.41}, "2022": {"idi": 80.59, "kebebasan": 86.78, "kesetaraan": 80.86, "kapasitas": 74.15}, "2023": {"idi": 78.17, "kebebasan": 80.94, "kesetaraan": 82.14, "kapasitas": 70.68}, "2024": {"idi": 82.71, "kebebasan": 87.15, "kesetaraan": 81.86, "kapasitas": 79.36}, "2025": {"idi": 81.48, "kebebasan": 84.77, "kesetaraan": 79.7, "kapasitas": 80.38}},
+      "Bengkulu": {"2021": {"idi": 72.73, "kebebasan": 78.81, "kesetaraan": 71.89, "kapasitas": 67.74}, "2022": {"idi": 73.23, "kebebasan": 68.95, "kesetaraan": 81.29, "kapasitas": 67.81}, "2023": {"idi": 74.26, "kebebasan": 74.62, "kesetaraan": 79.27, "kapasitas": 67.91}, "2024": {"idi": 79.66, "kebebasan": 85.82, "kesetaraan": 77.71, "kapasitas": 75.91}, "2025": {"idi": 79.72, "kebebasan": 87.16, "kesetaraan": 73.37, "kapasitas": 80.0}},
+      "Lampung": {"2021": {"idi": 80.18, "kebebasan": 76.64, "kesetaraan": 81.62, "kapasitas": 81.96}, "2022": {"idi": 78.32, "kebebasan": 79.9, "kesetaraan": 79.37, "kapasitas": 75.52}, "2023": {"idi": 78.37, "kebebasan": 73.79, "kesetaraan": 80.48, "kapasitas": 80.36}, "2024": {"idi": 72.62, "kebebasan": 75.99, "kesetaraan": 71.45, "kapasitas": 70.71}, "2025": {"idi": 77.83, "kebebasan": 83.02, "kesetaraan": 72.73, "kapasitas": 78.82}},
+      "Kep. Bangka Belitung": {"2021": {"idi": 74.11, "kebebasan": 68.8, "kesetaraan": 77.8, "kapasitas": 74.93}, "2022": {"idi": 76.65, "kebebasan": 66.36, "kesetaraan": 78.11, "kapasitas": 85.05}, "2023": {"idi": 75.95, "kebebasan": 68.34, "kesetaraan": 78.98, "kapasitas": 79.83}, "2024": {"idi": 81.91, "kebebasan": 82.79, "kesetaraan": 83.15, "kapasitas": 79.56}, "2025": {"idi": 81.31, "kebebasan": 81.37, "kesetaraan": 79.91, "kapasitas": 82.93}},
+      "Kep. Riau": {"2021": {"idi": 79.53, "kebebasan": 90.91, "kesetaraan": 79.61, "kapasitas": 68.21}, "2022": {"idi": 78.77, "kebebasan": 88.34, "kesetaraan": 76.05, "kapasitas": 72.6}, "2023": {"idi": 77.66, "kebebasan": 79.72, "kesetaraan": 78.82, "kapasitas": 74.25}, "2024": {"idi": 80.83, "kebebasan": 85.37, "kesetaraan": 80.2, "kapasitas": 77.11}, "2025": {"idi": 81.51, "kebebasan": 86.79, "kesetaraan": 80.76, "kapasitas": 77.22}},
+      "DKI Jakarta": {"2021": {"idi": 82.08, "kebebasan": 89.27, "kesetaraan": 85.67, "kapasitas": 70.69}, "2022": {"idi": 82.13, "kebebasan": 87.39, "kesetaraan": 85.34, "kapasitas": 73.12}, "2023": {"idi": 84.57, "kebebasan": 90.66, "kesetaraan": 86.51, "kapasitas": 76.24}, "2024": {"idi": 84.99, "kebebasan": 83.49, "kesetaraan": 87.59, "kapasitas": 83.35}, "2025": {"idi": 82.94, "kebebasan": 80.64, "kesetaraan": 88.62, "kapasitas": 78.41}},
+      "Jawa Barat": {"2021": {"idi": 79.72, "kebebasan": 89.71, "kesetaraan": 72.99, "kapasitas": 77.93}, "2022": {"idi": 83.34, "kebebasan": 90.61, "kesetaraan": 82.61, "kapasitas": 77.05}, "2023": {"idi": 83.04, "kebebasan": 87.97, "kesetaraan": 83.63, "kapasitas": 77.49}, "2024": {"idi": 82.8, "kebebasan": 88.17, "kesetaraan": 82.83, "kapasitas": 77.47}, "2025": {"idi": 80.86, "kebebasan": 86.02, "kesetaraan": 82.39, "kapasitas": 73.95}},
+      "Jawa Tengah": {"2021": {"idi": 81.15, "kebebasan": 87.9, "kesetaraan": 77.68, "kapasitas": 78.63}, "2022": {"idi": 84.79, "kebebasan": 88.83, "kesetaraan": 82.73, "kapasitas": 83.25}, "2023": {"idi": 80.87, "kebebasan": 85.84, "kesetaraan": 80.24, "kapasitas": 76.73}, "2024": {"idi": 85.84, "kebebasan": 89.31, "kesetaraan": 85.57, "kapasitas": 82.74}, "2025": {"idi": 86.72, "kebebasan": 88.85, "kesetaraan": 86.42, "kapasitas": 84.99}},
+      "DI Yogyakarta": {"2021": {"idi": 81.21, "kebebasan": 74.31, "kesetaraan": 87.29, "kapasitas": 80.74}, "2022": {"idi": 85.62, "kebebasan": 87.35, "kesetaraan": 88.76, "kapasitas": 80.17}, "2023": {"idi": 83.88, "kebebasan": 77.76, "kesetaraan": 89.21, "kapasitas": 83.51}, "2024": {"idi": 89.25, "kebebasan": 88.74, "kesetaraan": 90.58, "kapasitas": 88.16}, "2025": {"idi": 89.79, "kebebasan": 91.57, "kesetaraan": 89.38, "kapasitas": 88.52}},
+      "Jawa Timur": {"2021": {"idi": 81.31, "kebebasan": 88.11, "kesetaraan": 81.14, "kapasitas": 74.81}, "2022": {"idi": 84.92, "kebebasan": 88.48, "kesetaraan": 82.12, "kapasitas": 84.77}, "2023": {"idi": 82.01, "kebebasan": 87.29, "kesetaraan": 83.24, "kapasitas": 75.34}, "2024": {"idi": 84.17, "kebebasan": 87.45, "kesetaraan": 86.24, "kapasitas": 78.46}, "2025": {"idi": 84.05, "kebebasan": 86.99, "kesetaraan": 85.09, "kapasitas": 79.9}},
+      "Banten": {"2021": {"idi": 75.93, "kebebasan": 82.26, "kesetaraan": 78.48, "kapasitas": 66.65}, "2022": {"idi": 78.75, "kebebasan": 83.8, "kesetaraan": 80.84, "kapasitas": 71.27}, "2023": {"idi": 75.83, "kebebasan": 83.11, "kesetaraan": 80.59, "kapasitas": 62.96}, "2024": {"idi": 76.87, "kebebasan": 81.74, "kesetaraan": 81.3, "kapasitas": 66.77}, "2025": {"idi": 78.05, "kebebasan": 84.02, "kesetaraan": 75.72, "kapasitas": 74.93}},
+      "Bali": {"2021": {"idi": 75.35, "kebebasan": 84.62, "kesetaraan": 77.25, "kapasitas": 63.92}, "2022": {"idi": 83.21, "kebebasan": 85.78, "kesetaraan": 83.9, "kapasitas": 79.83}, "2023": {"idi": 85.13, "kebebasan": 85.23, "kesetaraan": 85.75, "kapasitas": 84.28}, "2024": {"idi": 88.34, "kebebasan": 91.1, "kesetaraan": 86.63, "kapasitas": 87.68}, "2025": {"idi": 88.73, "kebebasan": 93.54, "kesetaraan": 86.38, "kapasitas": 86.8}},
+      "Nusa Tenggara Barat": {"2021": {"idi": 72.69, "kebebasan": 77.41, "kesetaraan": 80.15, "kapasitas": 59.1}, "2022": {"idi": 73.38, "kebebasan": 76.75, "kesetaraan": 77.24, "kapasitas": 65.44}, "2023": {"idi": 70.03, "kebebasan": 64.49, "kesetaraan": 79.26, "kapasitas": 64.46}, "2024": {"idi": 76.37, "kebebasan": 73.19, "kesetaraan": 80.55, "kapasitas": 74.5}, "2025": {"idi": 75.27, "kebebasan": 67.75, "kesetaraan": 80.37, "kapasitas": 76.57}},
+      "Nusa Tenggara Timur": {"2021": {"idi": 73.42, "kebebasan": 87.99, "kesetaraan": 74.16, "kapasitas": 58.17}, "2022": {"idi": 77.83, "kebebasan": 89.06, "kesetaraan": 74.43, "kapasitas": 70.83}, "2023": {"idi": 77.39, "kebebasan": 90.05, "kesetaraan": 75.66, "kapasitas": 66.97}, "2024": {"idi": 79.47, "kebebasan": 82.8, "kesetaraan": 79.37, "kapasitas": 76.32}, "2025": {"idi": 83.98, "kebebasan": 85.48, "kesetaraan": 81.19, "kapasitas": 85.83}},
+      "Kalimantan Barat": {"2021": {"idi": 74.03, "kebebasan": 81.15, "kesetaraan": 72.83, "kapasitas": 68.46}, "2022": {"idi": 81.48, "kebebasan": 91.35, "kesetaraan": 78.58, "kapasitas": 75.23}, "2023": {"idi": 81.69, "kebebasan": 92.16, "kesetaraan": 78.55, "kapasitas": 75.13}, "2024": {"idi": 86.17, "kebebasan": 90.75, "kesetaraan": 81.71, "kapasitas": 87.01}, "2025": {"idi": 86.17, "kebebasan": 92.3, "kesetaraan": 79.31, "kapasitas": 88.33}},
+      "Kalimantan Tengah": {"2021": {"idi": 73.17, "kebebasan": 76.09, "kesetaraan": 75.07, "kapasitas": 68.02}, "2022": {"idi": 79.3, "kebebasan": 82.05, "kesetaraan": 77.61, "kapasitas": 78.62}, "2023": {"idi": 77.57, "kebebasan": 82.01, "kesetaraan": 77.66, "kapasitas": 73.07}, "2024": {"idi": 78.47, "kebebasan": 91.16, "kesetaraan": 72.39, "kapasitas": 73.25}, "2025": {"idi": 81.04, "kebebasan": 89.31, "kesetaraan": 77.1, "kapasitas": 77.62}},
+      "Kalimantan Selatan": {"2021": {"idi": 75.41, "kebebasan": 70.13, "kesetaraan": 79.0, "kapasitas": 76.32}, "2022": {"idi": 80.86, "kebebasan": 80.7, "kesetaraan": 80.86, "kapasitas": 81.01}, "2023": {"idi": 80.44, "kebebasan": 81.4, "kesetaraan": 82.6, "kapasitas": 76.92}, "2024": {"idi": 81.91, "kebebasan": 76.32, "kesetaraan": 84.32, "kapasitas": 84.52}, "2025": {"idi": 81.23, "kebebasan": 78.57, "kesetaraan": 80.33, "kapasitas": 84.95}},
+      "Kalimantan Timur": {"2021": {"idi": 81.02, "kebebasan": 89.46, "kesetaraan": 76.67, "kapasitas": 77.9}, "2022": {"idi": 83.58, "kebebasan": 91.4, "kesetaraan": 79.25, "kapasitas": 81.06}, "2023": {"idi": 82.28, "kebebasan": 83.0, "kesetaraan": 81.08, "kapasitas": 83.0}, "2024": {"idi": 80.69, "kebebasan": 79.73, "kesetaraan": 77.32, "kapasitas": 85.68}, "2025": {"idi": 82.66, "kebebasan": 80.83, "kesetaraan": 80.65, "kapasitas": 86.88}},
+      "Kalimantan Utara": {"2021": {"idi": 79.38, "kebebasan": 82.78, "kesetaraan": 80.14, "kapasitas": 75.11}, "2022": {"idi": 78.79, "kebebasan": 77.93, "kesetaraan": 80.88, "kapasitas": 77.13}, "2023": {"idi": 80.47, "kebebasan": 84.59, "kesetaraan": 81.24, "kapasitas": 75.48}, "2024": {"idi": 77.35, "kebebasan": 72.65, "kesetaraan": 82.16, "kapasitas": 76.21}, "2025": {"idi": 81.07, "kebebasan": 77.77, "kesetaraan": 80.76, "kapasitas": 84.69}},
+      "Sulawesi Utara": {"2021": {"idi": 80.41, "kebebasan": 82.92, "kesetaraan": 79.8, "kapasitas": 78.67}, "2022": {"idi": 78.22, "kebebasan": 77.76, "kesetaraan": 82.8, "kapasitas": 73.2}, "2023": {"idi": 76.27, "kebebasan": 78.15, "kesetaraan": 78.09, "kapasitas": 72.25}, "2024": {"idi": 81.87, "kebebasan": 81.75, "kesetaraan": 81.9, "kapasitas": 81.97}, "2025": {"idi": 73.03, "kebebasan": 70.85, "kesetaraan": 73.52, "kapasitas": 74.61}},
+      "Sulawesi Tengah": {"2021": {"idi": 77.95, "kebebasan": 92.76, "kesetaraan": 70.39, "kapasitas": 72.38}, "2022": {"idi": 80.92, "kebebasan": 81.69, "kesetaraan": 81.51, "kapasitas": 79.46}, "2023": {"idi": 79.13, "kebebasan": 87.11, "kesetaraan": 74.78, "kapasitas": 76.48}, "2024": {"idi": 79.35, "kebebasan": 72.42, "kesetaraan": 85.64, "kapasitas": 78.67}, "2025": {"idi": 80.04, "kebebasan": 84.46, "kesetaraan": 78.93, "kapasitas": 77.02}},
+      "Sulawesi Selatan": {"2021": {"idi": 74.85, "kebebasan": 88.18, "kesetaraan": 73.06, "kapasitas": 63.85}, "2022": {"idi": 80.09, "kebebasan": 83.39, "kesetaraan": 86.09, "kapasitas": 69.66}, "2023": {"idi": 76.43, "kebebasan": 81.7, "kesetaraan": 79.52, "kapasitas": 67.53}, "2024": {"idi": 78.93, "kebebasan": 74.04, "kesetaraan": 85.84, "kapasitas": 75.47}, "2025": {"idi": 81.96, "kebebasan": 79.51, "kesetaraan": 83.24, "kapasitas": 82.83}},
+      "Sulawesi Tenggara": {"2021": {"idi": 77.96, "kebebasan": 79.28, "kesetaraan": 84.09, "kapasitas": 69.33}, "2022": {"idi": 80.35, "kebebasan": 87.49, "kesetaraan": 85.83, "kapasitas": 66.74}, "2023": {"idi": 77.03, "kebebasan": 71.72, "kesetaraan": 87.06, "kapasitas": 70.27}, "2024": {"idi": 78.04, "kebebasan": 76.7, "kesetaraan": 85.37, "kapasitas": 70.6}, "2025": {"idi": 81.48, "kebebasan": 85.99, "kesetaraan": 81.56, "kapasitas": 76.93}},
+      "Gorontalo": {"2021": {"idi": 77.01, "kebebasan": 81.57, "kesetaraan": 81.46, "kapasitas": 67.18}, "2022": {"idi": 73.74, "kebebasan": 65.31, "kesetaraan": 82.21, "kapasitas": 71.92}, "2023": {"idi": 79.71, "kebebasan": 81.68, "kesetaraan": 83.32, "kapasitas": 73.43}, "2024": {"idi": 74.57, "kebebasan": 64.56, "kesetaraan": 80.36, "kapasitas": 77.51}, "2025": {"idi": 75.77, "kebebasan": 65.56, "kesetaraan": 81.77, "kapasitas": 78.65}},
+      "Sulawesi Barat": {"2021": {"idi": 71.3, "kebebasan": 67.24, "kesetaraan": 81.75, "kapasitas": 62.8}, "2022": {"idi": 74.03, "kebebasan": 67.78, "kesetaraan": 83.46, "kapasitas": 68.9}, "2023": {"idi": 74.55, "kebebasan": 74.87, "kesetaraan": 81.68, "kapasitas": 65.72}, "2024": {"idi": 74.56, "kebebasan": 64.84, "kesetaraan": 81.95, "kapasitas": 75.3}, "2025": {"idi": 76.62, "kebebasan": 71.34, "kesetaraan": 78.62, "kapasitas": 79.43}},
+      "Maluku": {"2021": {"idi": 66.76, "kebebasan": 59.36, "kesetaraan": 79.57, "kapasitas": 58.74}, "2022": {"idi": 75.26, "kebebasan": 74.49, "kesetaraan": 79.72, "kapasitas": 70.69}, "2023": {"idi": 69.35, "kebebasan": 70.55, "kesetaraan": 77.6, "kapasitas": 58.31}, "2024": {"idi": 67.98, "kebebasan": 67.97, "kesetaraan": 71.51, "kapasitas": 63.76}, "2025": {"idi": 73.93, "kebebasan": 83.13, "kesetaraan": 69.65, "kapasitas": 69.99}},
+      "Maluku Utara": {"2021": {"idi": 68.82, "kebebasan": 80.61, "kesetaraan": 68.08, "kapasitas": 58.08}, "2022": {"idi": 62.93, "kebebasan": 70.84, "kesetaraan": 66.83, "kapasitas": 50.47}, "2023": {"idi": 65.57, "kebebasan": 65.58, "kesetaraan": 74.84, "kapasitas": 54.47}, "2024": {"idi": 67.8, "kebebasan": 67.42, "kesetaraan": 69.89, "kapasitas": 65.68}, "2025": {"idi": 70.51, "kebebasan": 72.86, "kesetaraan": 64.45, "kapasitas": 75.45}},
+      "Papua Barat": {"2021": {"idi": 68.68, "kebebasan": 82.47, "kesetaraan": 67.84, "kapasitas": 56.1}, "2022": {"idi": 64.02, "kebebasan": 53.64, "kesetaraan": 74.47, "kapasitas": 61.77}, "2023": {"idi": 65.55, "kebebasan": 72.89, "kesetaraan": 72.52, "kapasitas": 49.96}, "2024": {"idi": 64.74, "kebebasan": 68.79, "kesetaraan": 68.21, "kapasitas": 56.59}, "2025": {"idi": 59.61, "kebebasan": 57.7, "kesetaraan": 65.3, "kapasitas": 54.7}},
+      "Papua Barat Daya": {"2021": {"idi": null, "kebebasan": null, "kesetaraan": null, "kapasitas": null}, "2022": {"idi": null, "kebebasan": null, "kesetaraan": null, "kapasitas": null}, "2023": {"idi": null, "kebebasan": null, "kesetaraan": null, "kapasitas": null}, "2024": {"idi": null, "kebebasan": null, "kesetaraan": null, "kapasitas": null}, "2025": {"idi": 63.92, "kebebasan": 68.88, "kesetaraan": 64.25, "kapasitas": 58.64}},
+      "Papua": {"2021": {"idi": 66.39, "kebebasan": 75.64, "kesetaraan": 62.3, "kapasitas": 62.15}, "2022": {"idi": 66.65, "kebebasan": 67.23, "kesetaraan": 67.85, "kapasitas": 64.63}, "2023": {"idi": 67.64, "kebebasan": 79.98, "kesetaraan": 60.1, "kapasitas": 64.5}, "2024": {"idi": 56.55, "kebebasan": 63.43, "kesetaraan": 60.97, "kapasitas": 44.49}, "2025": {"idi": 66.95, "kebebasan": 73.79, "kesetaraan": 67.52, "kapasitas": 59.52}},
+      "Papua Selatan": {"2021": {"idi": null, "kebebasan": null, "kesetaraan": null, "kapasitas": null}, "2022": {"idi": null, "kebebasan": null, "kesetaraan": null, "kapasitas": null}, "2023": {"idi": null, "kebebasan": null, "kesetaraan": null, "kapasitas": null}, "2024": {"idi": null, "kebebasan": null, "kesetaraan": null, "kapasitas": null}, "2025": {"idi": 58.91, "kebebasan": 77.13, "kesetaraan": 58.91, "kapasitas": 40.94}},
+      "Papua Tengah": {"2021": {"idi": null, "kebebasan": null, "kesetaraan": null, "kapasitas": null}, "2022": {"idi": null, "kebebasan": null, "kesetaraan": null, "kapasitas": null}, "2023": {"idi": null, "kebebasan": null, "kesetaraan": null, "kapasitas": null}, "2024": {"idi": null, "kebebasan": null, "kesetaraan": null, "kapasitas": null}, "2025": {"idi": 59.24, "kebebasan": 72.93, "kesetaraan": 59.62, "kapasitas": 45.3}},
+      "Papua Pegunungan": {"2021": {"idi": null, "kebebasan": null, "kesetaraan": null, "kapasitas": null}, "2022": {"idi": null, "kebebasan": null, "kesetaraan": null, "kapasitas": null}, "2023": {"idi": null, "kebebasan": null, "kesetaraan": null, "kapasitas": null}, "2024": {"idi": null, "kebebasan": null, "kesetaraan": null, "kapasitas": null}, "2025": {"idi": 56.31, "kebebasan": 71.55, "kesetaraan": 55.45, "kapasitas": 42.31}}
+    };
+
+    const YEARS = ["2021", "2022", "2023", "2024", "2025"];
+    let currentYearIdx = 4; // Default 2025
+    let currentMetric = "idi";
+    let selectedProvince = null;
+    let rawGeoJSON = null;
+    let playTimer = null;
+
+    function normalizeProvName(raw) {
+      if (!raw) return "";
+      const s = raw.toUpperCase().trim()
+        .replace(/^PROVINSI\s+/, "")
+        .replace(/\./g, "");
+
+      const lookup = {
+        "ACEH": "Aceh",
+        "NANGGROE ACEH DARUSSALAM": "Aceh",
+        "SUMATERA UTARA": "Sumatera Utara",
+        "SUMATERA BARAT": "Sumatera Barat",
+        "RIAU": "Riau",
+        "JAMBI": "Jambi",
+        "SUMATERA SELATAN": "Sumatera Selatan",
+        "BENGKULU": "Bengkulu",
+        "LAMPUNG": "Lampung",
+        "KEPULAUAN BANGKA BELITUNG": "Kep. Bangka Belitung",
+        "KEP BANGKA BELITUNG": "Kep. Bangka Belitung",
+        "BANGKA BELITUNG": "Kep. Bangka Belitung",
+        "KEPULAUAN RIAU": "Kep. Riau",
+        "KEP RIAU": "Kep. Riau",
+        "DKI JAKARTA": "DKI Jakarta",
+        "JAKARTA RAYA": "DKI Jakarta",
+        "JAWA BARAT": "Jawa Barat",
+        "JAWA TENGAH": "Jawa Tengah",
+        "DI YOGYAKARTA": "DI Yogyakarta",
+        "DAERAH ISTIMEWA YOGYAKARTA": "DI Yogyakarta",
+        "YOGYAKARTA": "DI Yogyakarta",
+        "JAWA TIMUR": "Jawa Timur",
+        "BANTEN": "Banten",
+        "BALI": "Bali",
+        "NUSA TENGGARA BARAT": "Nusa Tenggara Barat",
+        "NUSA TENGGARA TIMUR": "Nusa Tenggara Timur",
+        "KALIMANTAN BARAT": "Kalimantan Barat",
+        "KALIMANTAN TENGAH": "Kalimantan Tengah",
+        "KALIMANTAN SELATAN": "Kalimantan Selatan",
+        "KALIMANTAN TIMUR": "Kalimantan Timur",
+        "KALIMANTAN UTARA": "Kalimantan Utara",
+        "SULAWESI UTARA": "Sulawesi Utara",
+        "SULAWESI TENGAH": "Sulawesi Tengah",
+        "SULAWESI SELATAN": "Sulawesi Selatan",
+        "SULAWESI TENGGARA": "Sulawesi Tenggara",
+        "GORONTALO": "Gorontalo",
+        "SULAWESI BARAT": "Sulawesi Barat",
+        "MALUKU": "Maluku",
+        "MALUKU UTARA": "Maluku Utara",
+        "PAPUA BARAT": "Papua Barat",
+        "PAPUA BARAT DAYA": "Papua Barat Daya",
+        "PAPUA": "Papua",
+        "IRIAN JAYA": "Papua",
+        "PAPUA SELATAN": "Papua Selatan",
+        "PAPUA TENGAH": "Papua Tengah",
+        "PAPUA PEGUNUNGAN": "Papua Pegunungan"
+      };
+      return lookup[s] || raw;
+    }
+
+    // GRADASI WARNA DIVERGEN: MERAH (RENDAH) -> KUNING EMAS -> HIJAU ZAMRUD (TINGGI)
+    function getChoroplethColor(val) {
+      if (val === null || val === undefined || isNaN(val)) return "#e2e8f0";
+      if (val >= 85) return "#065f46"; // Hijau Tua (>= 85)
+      if (val >= 80) return "#10b981"; // Hijau Zamrud (80 - 84,99)
+      if (val >= 70) return "#f59e0b"; // Kuning Emas / Amber (70 - 79,99)
+      if (val >= 60) return "#ef4444"; // Merah Terang (60 - 69,99)
+      return "#991b1b";                // Merah Tua (< 60)
+    }
+
+    function formatID(num) {
+      if (num === null || num === undefined || isNaN(num)) return "—";
+      return num.toFixed(2).replace(".", ",");
+    }
+
+    // Inisialisasi MapLibre 2D Datar dengan Background Putih Bersih (#ffffff)
+    const map = new maplibregl.Map({
+      container: "map",
+      style: {
+        version: 8,
+        sources: {},
+        layers: [
+          {
+            id: "bg-white",
+            type: "background",
+            paint: { "background-color": "#ffffff" }
+          }
+        ]
+      },
+      center: [117.8, -2.2],
+      zoom: 4.15,
+      pitch: 0,
+      bearing: 0,
+      dragRotate: false,
+      touchPitch: false,
+      antialias: true
+    });
+
+    map.on("load", () => {
+      map.addSource("indonesia-prov", {
+        type: "geojson",
+        data: { type: "FeatureCollection", features: [] }
+      });
+
+      map.addLayer({
+        id: "prov-fill",
+        type: "fill",
+        source: "indonesia-prov",
+        paint: {
+          "fill-color": ["get", "fillColor"],
+          "fill-opacity": 0.92
+        }
+      });
+
+      map.addLayer({
+        id: "prov-outline",
+        type: "line",
+        source: "indonesia-prov",
+        paint: {
+          "line-color": "#ffffff",
+          "line-width": 1.1
+        }
+      });
+
+      map.addLayer({
+        id: "prov-selected",
+        type: "line",
+        source: "indonesia-prov",
+        paint: {
+          "line-color": "#0f172a",
+          "line-width": [
+            "case",
+            ["==", ["get", "bpsName"], ""],
+            2.6,
+            0
+          ]
+        }
+      });
+
+      loadGeoJSON();
+    });
+
+    async function loadGeoJSON() {
+      const urls = [
+        "https://raw.githubusercontent.com/superpikar/indonesia-geojson/master/indonesia-province-simple.json",
+        "https://raw.githubusercontent.com/TheMaggieSimpson/IndonesiaGeoJSON/master/provinsi.json"
+      ];
+
+      for (const url of urls) {
+        try {
+          const res = await fetch(url);
+          if (!res.ok) continue;
+          const data = await res.json();
+          if (data && data.features && data.features.length > 0) {
+            rawGeoJSON = data;
+            refreshMapData();
+            bindMapEvents();
+            return;
+          }
+        } catch (err) {
+          console.warn("Gagal memuat GeoJSON dari:", url, err);
+        }
+      }
+    }
+
+    function refreshMapData() {
+      const yr = YEARS[currentYearIdx];
+      updateSummaryStrip(yr);
+
+      if (!rawGeoJSON) return;
+
+      const updatedFeatures = rawGeoJSON.features.map(f => {
+        const props = f.properties || {};
+        const rawName = props.PROVINSI || props.Propinsi || props.NAME_1 || props.name || props.provinsi || "";
+        const bpsName = normalizeProvName(rawName);
+        const rec = IDI_DATASET[bpsName] ? IDI_DATASET[bpsName][yr] : null;
+        const val = rec ? rec[currentMetric] : null;
+
+        return {
+          ...f,
+          properties: {
+            ...props,
+            bpsName: bpsName,
+            metricVal: val,
+            fillColor: getChoroplethColor(val)
+          }
+        };
+      });
+
+      map.getSource("indonesia-prov").setData({
+        type: "FeatureCollection",
+        features: updatedFeatures
+      });
+
+      map.setPaintProperty("prov-selected", "line-width", [
+        "case",
+        ["==", ["get", "bpsName"], selectedProvince || ""],
+        2.6,
+        0
+      ]);
+
+      if (selectedProvince) {
+        renderProvinceReport(selectedProvince);
+      }
+    }
+
+    function updateSummaryStrip(yr) {
+      const rows = Object.entries(IDI_DATASET)
+        .map(([prov, byYr]) => ({ prov, val: byYr[yr] ? byYr[yr][currentMetric] : null }))
+        .filter(d => d.val !== null && d.val !== undefined);
+
+      if (!rows.length) return;
+
+      const avg = rows.reduce((sum, r) => sum + r.val, 0) / rows.length;
+      const sorted = [...rows].sort((a, b) => b.val - a.val);
+
+      document.getElementById("sum-yr").innerText = yr;
+      document.getElementById("sum-avg").innerText = formatID(avg);
+      document.getElementById("sum-cnt").innerText = `${rows.length} Provinsi`;
+      document.getElementById("sum-max").innerText = formatID(sorted[0].val);
+      document.getElementById("sum-max-p").innerText = sorted[0].prov;
+      document.getElementById("sum-min").innerText = formatID(sorted[sorted.length - 1].val);
+      document.getElementById("sum-min-p").innerText = sorted[sorted.length - 1].prov;
+    }
+
+    function bindMapEvents() {
+      const tooltip = document.getElementById("map-tooltip");
+
+      map.on("mousemove", "prov-fill", (e) => {
+        if (!e.features || !e.features.length) return;
+        map.getCanvas().style.cursor = "pointer";
+
+        const prov = e.features[0].properties.bpsName;
+        const yr = YEARS[currentYearIdx];
+        const rec = IDI_DATASET[prov] ? IDI_DATASET[prov][yr] : null;
+        const val = rec ? rec[currentMetric] : null;
+
+        const labels = {
+          idi: "IDI Komposit",
+          kebebasan: "Aspek Kebebasan",
+          kesetaraan: "Aspek Kesetaraan",
+          kapasitas: "Kapasitas Lembaga"
+        };
+
+        document.getElementById("tt-name").innerText = prov;
+        document.getElementById("tt-val").innerText = val !== null
+          ? `${labels[currentMetric]} (${yr}): ${formatID(val)}`
+          : `Data ${yr} belum tersedia (DOB)`;
+
+        tooltip.style.display = "block";
+        tooltip.style.left = (e.point.x + 14) + "px";
+        tooltip.style.top = (e.point.y + 14) + "px";
+      });
+
+      map.on("mouseleave", "prov-fill", () => {
+        map.getCanvas().style.cursor = "";
+        tooltip.style.display = "none";
+      });
+
+      // KLIK UMUM DI PETA: JIKA DIKLIK PADA POLIGON -> SELECT; JIKA DI LUAR POLIGON (BACKGROUND PUTIH) -> UNSELECT
+      map.on("click", (e) => {
+        const features = map.queryRenderedFeatures(e.point, { layers: ["prov-fill"] });
+
+        if (!features || features.length === 0) {
+          if (selectedProvince !== null) {
+            unselectProvince();
+          }
+          return;
+        }
+
+        const prov = features[0].properties.bpsName;
+
+        // Jika poligon yang sama diklik ulang, toggle unselect
+        if (selectedProvince === prov) {
+          unselectProvince();
+          return;
+        }
+
+        selectedProvince = prov;
+
+        map.setPaintProperty("prov-selected", "line-width", [
+          "case",
+          ["==", ["get", "bpsName"], selectedProvince],
+          2.6,
+          0
+        ]);
+
+        renderProvinceReport(prov);
+        document.getElementById("journal-story-view").classList.add("hidden");
+        document.getElementById("province-report-view").classList.add("active");
+        document.getElementById("left-pane").scrollTop = 0;
+      });
+    }
+
+    function renderProvinceReport(prov) {
+      const yr = YEARS[currentYearIdx];
+      const series = IDI_DATASET[prov];
+
+      document.getElementById("rep-prov-name").innerText = prov;
+      document.getElementById("rep-yr").innerText = yr;
+      document.getElementById("rep-yr-aspek").innerText = yr;
+
+      const badge = document.getElementById("rep-cat-badge");
+
+      if (!series || !series[yr] || series[yr].idi === null) {
+        document.getElementById("rep-idi-score").innerText = "N/A";
+        badge.className = "cat-badge cat-na";
+        badge.innerText = "Belum Dimekarkan";
+
+        ["kebebasan", "kesetaraan", "kapasitas"].forEach(k => {
+          document.getElementById(`rep-val-${k}`).innerText = "—";
+          document.getElementById(`rep-bar-${k}`).style.width = "0%";
+        });
+      } else {
+        const cur = series[yr];
+        document.getElementById("rep-idi-score").innerText = formatID(cur.idi);
+
+        if (cur.idi >= 80) {
+          badge.className = "cat-badge cat-tinggi";
+          badge.innerText = "Kategori Tinggi";
+        } else if (cur.idi >= 60) {
+          badge.className = "cat-badge cat-sedang";
+          badge.innerText = "Kategori Sedang";
+        } else {
+          badge.className = "cat-badge cat-rendah";
+          badge.innerText = "Kategori Rendah";
+        }
+
+        ["kebebasan", "kesetaraan", "kapasitas"].forEach(k => {
+          const val = cur[k];
+          document.getElementById(`rep-val-${k}`).innerText = formatID(val);
+          document.getElementById(`rep-bar-${k}`).style.width = (val || 0) + "%";
+        });
+      }
+
+      drawLineChartSVG(series);
+      fillYearlyTable(series, yr);
+    }
+
+    function drawLineChartSVG(series) {
+      const container = document.getElementById("rep-svg-chart");
+      if (!series) {
+        container.innerHTML = "";
+        return;
+      }
+
+      const W = 360, H = 140, padL = 28, padR = 14, padT = 14, padB = 22;
+      const plotW = W - padL - padR;
+      const plotH = H - padT - padB;
+      const minY = 40, maxY = 100;
+
+      const xAt = (i) => padL + (i / (YEARS.length - 1)) * plotW;
+      const yAt = (v) => padT + ((maxY - v) / (maxY - minY)) * plotH;
+
+      const lines = [
+        { key: "idi", color: "#0f172a", width: 2.5 },
+        { key: "kebebasan", color: "#065f46", width: 1.7 },
+        { key: "kesetaraan", color: "#0369a1", width: 1.7 },
+        { key: "kapasitas", color: "#d97706", width: 1.7 }
+      ];
+
+      let grid = "";
+      [40, 60, 80, 100].forEach(v => {
+        const y = yAt(v);
+        grid += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="#cbd5e1" stroke-dasharray="3,3" />`;
+        grid += `<text x="${padL - 5}" y="${y + 3}" fill="#64748b" font-size="9" text-anchor="end">${v}</text>`;
+      });
+
+      let xAxis = "";
+      YEARS.forEach((yr, i) => {
+        const x = xAt(i);
+        const active = (i === currentYearIdx);
+        xAxis += `<text x="${x}" y="${H - 5}" fill="${active ? '#065f46' : '#64748b'}" font-weight="${active ? '700' : '500'}" font-size="9.5" text-anchor="middle">${yr}</text>`;
+      });
+
+      let svgContent = "";
+      lines.forEach(s => {
+        const pts = [];
+        YEARS.forEach((yr, i) => {
+          const v = series[yr] ? series[yr][s.key] : null;
+          if (v !== null && v !== undefined) {
+            pts.push({ x: xAt(i), y: yAt(v), idx: i });
+          }
+        });
+
+        if (pts.length >= 2) {
+          const d = pts.map((p, idx) => `${idx === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(" ");
+          svgContent += `<path d="${d}" fill="none" stroke="${s.color}" stroke-width="${s.width}" stroke-linecap="round" stroke-linejoin="round" />`;
+        }
+        pts.forEach(p => {
+          const r = (p.idx === currentYearIdx) ? 4.2 : 2.5;
+          svgContent += `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${r}" fill="${s.color}" />`;
+        });
+      });
+
+      container.innerHTML = `<svg viewBox="0 0 ${W} ${H}" style="width:100%; height:auto; display:block;">${grid}${xAxis}${svgContent}</svg>`;
+    }
+
+    // TABEL TAHUNAN INTERAKTIF: KLIK BARIS TAHUN -> SINKRON KE SLIDER, PETA, GRAFIK, & KARTU SKOR
+    function fillYearlyTable(series, activeYr) {
+      const tbody = document.getElementById("rep-table-body");
+      if (!series) {
+        tbody.innerHTML = "";
+        return;
+      }
+
+      tbody.innerHTML = YEARS.map((yr, idx) => {
+        const d = series[yr] || {};
+        const cls = (yr === activeYr) ? 'class="active-row"' : '';
+        return `
+          <tr ${cls} onclick="selectYearFromTable(${idx})" title="Klik untuk melihat peta dan rincian tahun ${yr}">
+            <td>${yr}</td>
+            <td>${formatID(d.idi)}</td>
+            <td>${formatID(d.kebebasan)}</td>
+            <td>${formatID(d.kesetaraan)}</td>
+            <td>${formatID(d.kapasitas)}</td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function selectYearFromTable(idx) {
+      if (playTimer) {
+        clearInterval(playTimer);
+        playTimer = null;
+        document.getElementById("play-btn").innerText = "▶";
+      }
+      document.getElementById("year-slider").value = idx;
+      changeYear(idx);
+    }
+
+    function unselectProvince() {
+      selectedProvince = null;
+      document.getElementById("province-report-view").classList.remove("active");
+      document.getElementById("journal-story-view").classList.remove("hidden");
+      if (map.getLayer("prov-selected")) {
+        map.setPaintProperty("prov-selected", "line-width", 0);
+      }
+    }
+
+    function setMetric(m) {
+      currentMetric = m;
+      document.querySelectorAll(".metric-tab").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.metric === m);
+      });
+      refreshMapData();
+    }
+
+    function changeYear(idx) {
+      currentYearIdx = parseInt(idx);
+      const yr = YEARS[currentYearIdx];
+      document.getElementById("tl-yr").innerText = yr;
+      document.getElementById("tl-sub").innerText = (yr === "2025") ? "38 Provinsi" : "34 Provinsi";
+      refreshMapData();
+    }
+
+    function togglePlay() {
+      const btn = document.getElementById("play-btn");
+      if (playTimer) {
+        clearInterval(playTimer);
+        playTimer = null;
+        btn.innerText = "▶";
+      } else {
+        btn.innerText = "⏸";
+        playTimer = setInterval(() => {
+          currentYearIdx = (currentYearIdx + 1) % YEARS.length;
+          document.getElementById("year-slider").value = currentYearIdx;
+          changeYear(currentYearIdx);
+        }, 1500);
+      }
+    }
+
+    function resetMapView() {
+      unselectProvince();
+      map.flyTo({
+        center: [117.8, -2.2],
+        zoom: 4.15,
+        pitch: 0,
+        bearing: 0,
+        duration: 850
+      });
+    }
+  </script>
+</body>
+</html>
